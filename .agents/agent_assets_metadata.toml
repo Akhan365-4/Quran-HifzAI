@@ -1,0 +1,14 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "n4Ss86WnEpEUi3iiFrVWf"
+uri = "file://artifacts/hifz-ai/assets/images/icon.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "qBkUmAgPfp47iz61TN9uh"
+uri = "file://artifacts/hifz-ai/assets/images/splash.png"
+type = "image"
+title = "generated_image"
