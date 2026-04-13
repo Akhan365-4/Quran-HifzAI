@@ -10,7 +10,7 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Node.js version**: 24
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
-- **API framework**: Express 5
+- **API framework**: FastAPI (Python, `artifacts/api-server`)
 - **Database**: PostgreSQL + Drizzle ORM
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
@@ -21,7 +21,7 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 ```text
 artifacts-monorepo/
 ├── artifacts/              # Deployable applications
-│   └── api-server/         # Express API server
+│   └── api-server/         # FastAPI (Python) API server
 ├── lib/                    # Shared libraries
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
@@ -50,17 +50,13 @@ Every package extends `tsconfig.base.json` which sets `composite: true`. The roo
 
 ## Packages
 
-### `artifacts/api-server` (`@workspace/api-server`)
+### `artifacts/api-server` (Python / FastAPI)
 
-Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
+FastAPI app. Routes are defined in `app/main.py`; API behavior is described in `lib/api-spec/openapi.yaml` (TypeScript clients use generated code from that spec).
 
-- Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
-- `pnpm --filter @workspace/api-server run dev` — run the dev server
-- `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
+- Install: `cd artifacts/api-server && python -m venv .venv && .venv\Scripts\pip install --upgrade pip` (Windows) or `python3 -m venv .venv && source .venv/bin/activate` (Unix), then `pip install -e .`
+- Run: `uvicorn app.main:app --host 0.0.0.0 --port $PORT` (set `PORT` in the environment; required if you use `python -m app.main` instead of passing `--port` to uvicorn)
+- Health: `GET /api/healthz` → `{ "status": "ok" }` (matches generated `HealthCheckResponse` in `@workspace/api-zod`)
 
 ### `lib/db` (`@workspace/db`)
 
@@ -85,7 +81,7 @@ Run codegen: `pnpm --filter @workspace/api-spec run codegen`
 
 ### `lib/api-zod` (`@workspace/api-zod`)
 
-Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by `api-server` for response validation.
+Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by TypeScript clients and tests; the Python API follows the same OpenAPI contract.
 
 ### `lib/api-client-react` (`@workspace/api-client-react`)
 
